@@ -1,10 +1,10 @@
 # homebrew-solomd
 
-This fork installs [SoloMD](https://solomd.app) from its [official GitHub releases](https://github.com/zhitongblog/solomd/releases). The universal macOS app runs on Apple Silicon and Intel Macs.
+This fork installs [SoloMD](https://solomd.app) from its [official GitHub releases](https://github.com/zhitongblog/solomd/releases) on macOS and Linux.
 
 ## Install
 
-If you previously tapped `zhitongblog/solomd` and have no casks installed from it, run `brew untap zhitongblog/solomd` to avoid duplicate cask names.
+Linux requires a version of Homebrew with [AppImage support](https://docs.brew.sh/Cask-Cookbook). Use the full cask name below to install from this fork even if you also have the upstream tap.
 
 ```bash
 brew tap darylz/solomd
@@ -12,7 +12,17 @@ brew trust --cask darylz/solomd/solomd
 brew install --cask darylz/solomd/solomd
 ```
 
-Older Homebrew versions without `brew trust` can skip that step. If you already have an identical copy of SoloMD in Applications, replace the install command with `brew install --cask --adopt darylz/solomd/solomd`.
+Older Homebrew versions without `brew trust` can skip that step. If you already have an identical copy of SoloMD in Applications on macOS, replace the install command with `brew install --cask --adopt darylz/solomd/solomd`.
+
+## Launch SoloMD
+
+| Platform | Release asset | Default installation path |
+|---|---|---|
+| macOS, Apple Silicon or Intel | Universal DMG | `/Applications/SoloMD.app` |
+| Linux, x86-64 | `amd64.AppImage` | `~/Applications/SoloMD.AppImage` |
+| Linux, ARM64 | `aarch64.AppImage` | `~/Applications/SoloMD.AppImage` |
+
+On Linux, open SoloMD from your desktop's application menu or run `~/Applications/SoloMD.AppImage` in a terminal.
 
 ## Upgrade
 
@@ -25,18 +35,16 @@ A daily job that runs `brew update` and `brew upgrade` also covers this cask.
 
 ## How updates work
 
-When Homebrew loads the cask, it queries [SoloMD's latest stable release](https://api.github.com/repos/zhitongblog/solomd/releases/latest). The cask uses the numeric release version and GitHub's SHA-256 digest for the matching universal DMG. Homebrew compares versions and verifies the download. This works with regular and greedy upgrades, without a scheduled workflow or a tap commit for each release.
+When Homebrew loads the cask, it checks [SoloMD's latest stable release](https://github.com/zhitongblog/solomd/releases/latest) for the DMG or AppImage matching your system. Homebrew compares the release version with the installed version and verifies the download against that asset's SHA-256 digest.
 
-The cask caches release metadata for five minutes in `~/Library/Caches/darylz.homebrew-solomd/latest.json`. This avoids repeated API requests and survives clearing Homebrew's download cache. To refresh immediately, remove that file and run `brew info --cask darylz/solomd/solomd`.
-
-If GitHub is unreachable, rate-limited, or missing the expected DMG or digest, the cask warns and uses the last valid response. It rejects versions older than the installed one. Without usable metadata it cannot resolve a download. A first install needs access to GitHub.
+The cask caches release metadata for five minutes in `~/Library/Caches/homebrew-solomd/latest.json` on macOS and `~/.cache/homebrew-solomd/latest.json` on Linux. If GitHub is unavailable or the release lacks a matching asset or checksum, the cask warns and uses the last valid response. It rejects versions older than the installed one. Without usable cached data, the lookup must succeed before Homebrew can resolve the cask.
 
 ## Other platforms
 
-- **Windows / Linux:** [github.com/zhitongblog/solomd/releases](https://github.com/zhitongblog/solomd/releases)
+- **Windows and other Linux packages:** [github.com/zhitongblog/solomd/releases](https://github.com/zhitongblog/solomd/releases)
 - **iPad:** [App Store](https://apps.apple.com/app/solomd/id6762498874)
 - **One-line installer (mac/linux):** `curl -fsSL https://solomd.app/install.sh | bash`
 
 ## License
 
-This tap is MIT-licensed (same as SoloMD itself). Cask metadata only — the dmg artifacts live in the SoloMD release page.
+This tap is MIT-licensed (same as SoloMD itself). It contains cask metadata only. SoloMD hosts the downloads on its GitHub releases page.

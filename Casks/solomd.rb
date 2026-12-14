@@ -1,7 +1,11 @@
 cask "solomd" do
+  arch arm: "aarch64", intel: "amd64"
+  os macos: "universal.dmg", linux: "#{arch}.AppImage"
+
   # Homebrew can evaluate a cask several times in one upgrade. Keep the last
   # valid response across runs, even when the Homebrew download cache is cleared.
-  cache = Pathname(Dir.home)/"Library/Caches/darylz.homebrew-solomd/latest.json"
+  cache_root = on_system_conditional macos: "~/Library/Caches", linux: "~/.cache"
+  cache = Pathname(cache_root).expand_path/"homebrew-solomd/latest.json"
   installed = @cask.installed_version
   parse_release = lambda do |body|
     release = JSON.parse(body)
@@ -11,10 +15,10 @@ cask "solomd" do
     next unless number && release["assets"].is_a?(Array)
     next if installed && ::Version.new(number) < ::Version.new(installed)
 
-    filename = "SoloMD_#{number}_universal.dmg"
+    filename = "SoloMD_#{number}_#{os}"
     asset = release["assets"].find { |item| item.is_a?(Hash) && item["name"] == filename }
     digest = asset&.dig("digest").to_s[/\Asha256:([a-f0-9]{64})\z/, 1]
-    [number, digest] if digest
+    [number, digest, filename] if digest
   rescue JSON::ParserError
     nil
   end
@@ -42,10 +46,11 @@ cask "solomd" do
     end
   end
 
-  version resolved.first
-  sha256 resolved.last
+  number, digest, filename = resolved
+  version number
+  sha256 digest
 
-  url "https://github.com/zhitongblog/solomd/releases/download/v#{version}/SoloMD_#{version}_universal.dmg"
+  url "https://github.com/zhitongblog/solomd/releases/download/v#{version}/#{filename}"
   name "SoloMD"
   desc "Markdown editor and bridge to your LLM"
   homepage "https://solomd.app/"
@@ -55,16 +60,24 @@ cask "solomd" do
     strategy :github_latest
   end
 
-  depends_on macos: :big_sur
+  on_macos do
+    depends_on macos: :big_sur
 
-  app "SoloMD.app"
+    app "SoloMD.app"
 
-  zap trash: [
-    "~/Library/Application Support/app.solomd",
-    "~/Library/Caches/app.solomd",
-    "~/Library/Caches/darylz.homebrew-solomd",
-    "~/Library/Preferences/app.solomd.plist",
-    "~/Library/Saved Application State/app.solomd.savedState",
-    "~/Library/WebKit/app.solomd",
-  ]
+    zap trash: [
+      "~/Library/Application Support/app.solomd",
+      "~/Library/Caches/app.solomd",
+      "~/Library/Caches/homebrew-solomd",
+      "~/Library/Preferences/app.solomd.plist",
+      "~/Library/Saved Application State/app.solomd.savedState",
+      "~/Library/WebKit/app.solomd",
+    ]
+  end
+
+  on_linux do
+    app_image filename, target: "SoloMD.AppImage"
+
+    zap trash: "~/.cache/homebrew-solomd"
+  end
 end
