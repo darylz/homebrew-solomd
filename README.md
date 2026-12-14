@@ -23,11 +23,13 @@ brew upgrade --cask darylz/solomd/solomd
 
 A daily job that runs `brew update` and `brew upgrade` also covers this cask.
 
-## Keeping the tap current
+## How updates work
 
-Enable [GitHub Actions in the fork](https://github.com/darylz/homebrew-solomd/actions) and allow the workflow to push to the default branch. The **Update SoloMD** workflow checks for a newer stable release daily at 18:17 UTC. You can also run it manually from the Actions tab.
+When Homebrew loads the cask, it queries [SoloMD's latest stable release](https://api.github.com/repos/zhitongblog/solomd/releases/latest). The cask uses the numeric release version and GitHub's SHA-256 digest for the matching universal DMG. Homebrew compares versions and verifies the download. This works with regular and greedy upgrades, without a scheduled workflow or a tap commit for each release.
 
-Before committing the new version and SHA-256, the workflow downloads the universal DMG and checks it against GitHub's release asset digest. If the asset is missing or the checksum differs, the workflow fails and leaves the cask unchanged.
+The cask caches release metadata for five minutes in `~/Library/Caches/darylz.homebrew-solomd/latest.json`. This avoids repeated API requests and survives clearing Homebrew's download cache. To refresh immediately, remove that file and run `brew info --cask darylz/solomd/solomd`.
+
+If GitHub is unreachable, rate-limited, or missing the expected DMG or digest, the cask warns and uses the last valid response. It rejects versions older than the installed one. Without usable metadata it cannot resolve a download. A first install needs access to GitHub.
 
 ## Other platforms
 
